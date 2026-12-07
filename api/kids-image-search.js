@@ -69,7 +69,11 @@ module.exports = async (req, res) => {
 
     const header = data && data.response && data.response.header;
     if (!header || header.resultCode !== '0000') {
-      res.status(502).json({ error: `TourAPI 오류: ${header ? header.resultMsg : '알 수 없음'}` });
+      // [CHG] 2026-12-08: 호출 한도 초과·키 오류 등은 {"resultCode":"22","resultMsg":"LIMITED NUMBER OF SERVICE REQUESTS EXCEEDS ERROR."} 처럼
+      //   response.header 없이 맨 위에 내려와서 "알 수 없음"으로만 보였다. 실제 이유를 그대로 돌려준다(Actions 로그에서 원인을 바로 알 수 있게).
+      const why = (header && header.resultMsg) || (data && (data.resultMsg || data.errMsg || data.message)) || JSON.stringify(data || text).slice(0, 200);
+      const code = (header && header.resultCode) || (data && data.resultCode) || '';
+      res.status(502).json({ error: `TourAPI 오류${code ? ` (${code})` : ''}: ${why}` });
       return;
     }
 

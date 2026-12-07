@@ -56,7 +56,9 @@ module.exports = async (req, res) => {
 
     const header = data && data.response && data.response.header;
     if (!header || (header.resultCode !== '0000' && header.resultCode !== '00')) {
-      res.status(502).json({ error: `TourAPI 오류: ${header ? header.resultMsg : '알 수 없음'}` });
+      const why = (header && header.resultMsg) || (data && (data.resultMsg || data.errMsg || data.message)) || JSON.stringify(data || text).slice(0, 200);
+      const code = (header && header.resultCode) || (data && data.resultCode) || '';
+      res.status(502).json({ error: `TourAPI 오류${code ? ` (${code})` : ''}: ${why}` });
       return;
     }
 
