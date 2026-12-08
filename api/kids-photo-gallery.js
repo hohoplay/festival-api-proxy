@@ -57,13 +57,16 @@ module.exports = async (req, res) => {
     try {
       data = JSON.parse(text);
     } catch (e) {
-      res.status(502).json({ error: `TourAPI 응답이 JSON이 아님: ${text.slice(0, 200)}` });
+      res.status(502).json({ error: `사진정보 API 응답이 JSON이 아님(HTTP ${apiRes.status}): ${text.slice(0, 200)}` });
       return;
     }
 
     const header = data && data.response && data.response.header;
     if (!header || (header.resultCode !== '0000' && header.resultCode !== '00')) {
-      res.status(502).json({ error: `사진정보 API 오류: ${header ? header.resultMsg : '알 수 없음'}` });
+      // 일일 요청 제한 등은 response.header 없이 최상위 JSON 으로 내려오므로 실제 메시지를 그대로 보여 준다.
+      const why = (header && header.resultMsg) || (data && (data.resultMsg || data.errMsg || data.message)) || JSON.stringify(data || text).slice(0, 200);
+      const code = (header && header.resultCode) || (data && data.resultCode) || '';
+      res.status(502).json({ error: `사진정보 API 오류${code ? ` (${code})` : ''}: ${why}` });
       return;
     }
 
